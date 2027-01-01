@@ -102,3 +102,19 @@ upstairs: wardrobe + bed on the upper landing rooms
 - Granny: `woman` node; spawn at (0,0) middle hall after the resize.
 - Backups: /tmp/main_pre_resize.gd (before any resize edit), /tmp/main_pre_rooms.gd,
   /tmp/main_pre_walls.gd, /tmp/main_pre_eyes2.gd.
+
+## STATE at Jan 2, 1:51am
+Live: https://guard-gate.github.io/geddo-test/ , game commit ce02858 (traps), source commit 1b93201 (source/ folder).
+Done: resize (36x28, WALL_H 3.5, U 3.65, coordinate map _hx/_hz/_hp/_hbox/_hsolid), wall trim
+(dado/skirting/picture rail/cornice), ceiling lights at 3.30 plus a floor fill light per room,
+ambient 0.16, picture frames no longer emissive, spawn faces into the house, hall door starts open,
+kitchen/living partition with a door, living furniture moved east, floor traps trigger at their
+scaled position.
+Verified: wall probe 40 walks (10 rooms x 4 directions) all inside=false; full play-through
+(5 keys -> front door opens, doors, wardrobe + under-bed hiding, floor trap ~4 s, noise pulls
+granny, days 1-5, ending screen).
+Open: bathroom reads as one wall from the middle (tub/sink/toilet are on the end walls - move them
+to the long wall or shoot from the doorway); west north and store room shots not reviewed;
+90 s walk across the house not timed (route ~30 m, about 13 s of walking plus doors).
+Deploy recipe: parse check, --export-pack "Web" build/index.pck, copy to build/deploy2, commit,
+push with the vault token, poll served index.pck md5, then verify in the browser.
