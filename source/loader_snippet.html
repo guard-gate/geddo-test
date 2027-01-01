@@ -1,0 +1,60 @@
+<script>
+/* Geddo loader: fetches the gzip-packed engine (9.5 MB instead of 32 MB) and hands it to
+   the Godot runtime as a decompressed wasm response. */
+(function () {
+  var bar = document.getElementById('status-progress');
+  var note = document.getElementById('status-notice');
+  var ready = false;
+  var wasmBlob = null;
+  var waiters = [];
+  var origFetch = window.fetch.bind(window);
+  function pct(a, b) {
+    if (!bar) return;
+    if (b > 0) { bar.value = a; bar.max = b; } else { bar.removeAttribute('value'); bar.removeAttribute('max'); }
+    bar.style.display = 'block';
+  }
+  (async function () {
+    try {
+      if (typeof DecompressionStream === 'undefined') throw new Error('no DecompressionStream');
+      var res = await origFetch('engine.bin', { cache: 'force-cache' });
+      if (!res.ok) throw new Error('download ' + res.status);
+      var total = parseInt(res.headers.get('content-length') || '0', 10);
+      var already = (res.headers.get('content-encoding') || '').toLowerCase();
+      var reader = res.body.getReader();
+      var chunks = [];
+      var got = 0;
+      while (true) {
+        var step = await reader.read();
+        if (step.done) break;
+        chunks.push(step.value);
+        got += step.value.length;
+        pct(got, total);
+      }
+      var packed = new Blob(chunks);
+      try {
+        wasmBlob = await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+      } catch (e2) {
+        wasmBlob = packed;   // the host already handed us plain wasm
+      }
+      ready = true;
+      for (var i = 0; i < waiters.length; i++) waiters[i]();
+      waiters = [];
+    } catch (e) {
+      if (note) { note.textContent = 'تعذر تحميل اللعبة. اتأكد من النت وجرب تاني.'; note.style.display = 'block'; }
+      throw e;
+    }
+  })();
+  window.fetch = function (input, init) {
+    var url = (typeof input === 'string') ? input : ((input && input.url) || '');
+    if (url.slice(-5) === '.wasm') {
+      return new Promise(function (resolve) {
+        var give = function () {
+          resolve(new Response(wasmBlob, { headers: { 'Content-Type': 'application/wasm' } }));
+        };
+        if (ready) give(); else waiters.push(give);
+      });
+    }
+    return origFetch(input, init);
+  };
+})();
+</script>
